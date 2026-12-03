@@ -23,3 +23,6 @@ futures-util = { version = "0.3", default-features = false, features = ["sink", 
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

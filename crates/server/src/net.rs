@@ -81,16 +81,24 @@ impl Drop for ServerHandle {
 }
 
 pub fn start_in_background(config: ServerConfig) -> std::io::Result<ServerHandle> {
+    // Socket liée de façon synchrone : l'appelant connaît le port tout de suite,
+    // même s'il tourne lui-même dans un runtime tokio.
+    let std_listener = std::net::TcpListener::bind(config.bind)?;
+    std_listener.set_nonblocking(true)?;
+    let addr = std_listener.local_addr()?;
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
         .thread_name("neon-server")
         .build()?;
-    let listener = rt.block_on(TcpListener::bind(config.bind))?;
-    let addr = listener.local_addr()?;
     let (tx, rx) = watch::channel(false);
     let thread = std::thread::Builder::new().name("neon-server-main".into()).spawn(move || {
-        rt.block_on(serve(listener, config, rx));
+        rt.block_on(async move {
+            match TcpListener::from_std(std_listener) {
+                Ok(listener) => serve(listener, config, rx).await,
+                Err(e) => log::error!("Serveur : {e}"),
+            }
+        });
         rt.shutdown_timeout(Duration::from_millis(500));
     })?;
     Ok(ServerHandle { addr, shutdown: tx, thread: Some(thread) })
