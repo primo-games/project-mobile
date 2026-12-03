@@ -1,0 +1,106 @@
+name: Build
+
+# À chaque push : tests, APK Android, serveur Linux, et une Release GitHub
+# « Itération N » contenant l'APK à télécharger depuis le téléphone.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: test
+      - run: cargo test -p neon_shared -p neon_server
+
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: server
+      - run: cargo build --release -p neon_server
+      - run: cp target/release/neon-server neon-server-linux-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neon-server-linux-x86_64
+          path: neon-server-linux-x86_64
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+          cache-all-crates: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked || true
+      - name: Build native library (Rust -> arm64-v8a)
+        env:
+          NEON_DEFAULT_SERVER: ${{ vars.NEON_DEFAULT_SERVER }}
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk -t arm64-v8a -P 26 -o android/app/src/main/jniLibs build --release -p neonforge
+          ls -la android/app/src/main/jniLibs/arm64-v8a
+      - name: Build APK
+        run: |
+          gradle -p android assembleRelease \
+            -PneonVersionCode=${{ github.run_number }} \
+            -PneonVersionName=0.1.${{ github.run_number }}
+          cp android/app/build/outputs/apk/release/app-release.apk neonforge.apk
+          ls -la neonforge.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neonforge-apk
+          path: neonforge.apk
+
+  release:
+    needs: [test, server, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: iter-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Itération ${{ github.run_number }} (${{ github.ref_name }})
+          make_latest: true
+          body: |
+            APK Android (arm64) : **neonforge.apk** — à ouvrir depuis le téléphone pour l'installer.
+            Serveur dédié Linux : neon-server-linux-x86_64
+
+            Commit : ${{ github.sha }}
+            ${{ github.event.head_commit.message }}
+          files: |
+            neonforge.apk
+            neon-server-linux-x86_64

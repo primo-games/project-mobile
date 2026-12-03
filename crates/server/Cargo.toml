@@ -1,0 +1,25 @@
+[package]
+name = "neon_server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Serveur autoritaire d'une instance de monde (dédié ou embarqué dans le client)."
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "neon-server"
+path = "src/main.rs"
+
+[dependencies]
+neon_shared = { path = "../shared" }
+serde.workspace = true
+postcard.workspace = true
+log.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros", "signal"] }
+tokio-tungstenite = "0.30"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }

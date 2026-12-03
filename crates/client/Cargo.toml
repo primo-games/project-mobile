@@ -1,0 +1,24 @@
+[package]
+name = "neonforge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Client du jeu (mobile d'abord, desktop et web ensuite)."
+
+[lib]
+name = "neonforge"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "neonforge"
+path = "src/main.rs"
+
+[dependencies]
+neon_shared = { path = "../shared" }
+neon_server = { path = "../server" }
+log.workspace = true
+ewebsock = "0.8"
+bevy = { version = "0.20.1", default-features = false, features = ["3d", "ui"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["3d", "ui", "android-native-activity"] }
