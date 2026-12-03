@@ -6,6 +6,7 @@ use neon_shared::protocol::Monument;
 use crate::game::monument::spawn_monument;
 use crate::net::{connect, LanScan, MenuNotice, NetMode};
 use crate::palette::{self, ACCENT, ACCENT2};
+use crate::settings::Graphics;
 use crate::storage::Profile;
 use crate::ui_kit::{button, key, text, UiAction, UiActionFired};
 use crate::AppState;
@@ -107,6 +108,7 @@ fn handle_actions(
     mut next: ResMut<NextState<AppState>>,
     scan: Res<LanScan>,
     time: Res<Time>,
+    mut graphics: ResMut<Graphics>,
 ) {
     for UiActionFired(action) in actions.read() {
         let now = time.elapsed_secs_f64();
@@ -148,6 +150,13 @@ fn handle_actions(
                 go(NetMode::Remote { url: a }, &mut commands, &mut notice, &profile, &mut next);
             }
             UiAction::ConnectTo(a) => go(NetMode::Remote { url: a.clone() }, &mut commands, &mut notice, &profile, &mut next),
+            UiAction::ToggleGraphics => {
+                graphics.high = !graphics.high;
+                graphics.save();
+                crate::settings::HIGH_QUALITY.store(graphics.high, std::sync::atomic::Ordering::Relaxed);
+                // Recharge le menu pour recréer les matériaux avec la bonne intensité.
+                next.set(AppState::Menu);
+            }
             UiAction::LeaveGame => {}
         }
     }
@@ -159,9 +168,10 @@ fn rebuild_menu(
     notice: Res<MenuNotice>,
     profile: Res<Profile>,
     addr: Res<AddressInput>,
+    graphics: Res<Graphics>,
     roots: Query<Entity, With<MenuRoot>>,
 ) {
-    if !screen.is_changed() && !notice.is_changed() {
+    if !screen.is_changed() && !notice.is_changed() && !graphics.is_changed() {
         return;
     }
     for e in &roots {
@@ -187,7 +197,13 @@ fn rebuild_menu(
 
     let mut header = vec![
         commands.spawn(text("NEON·FORGE", 40.0, palette::pastel(ACCENT))).id(),
-        commands.spawn(text("auto-usinage en réseau", 16.0, palette::TEXT_DIM)).id(),
+        commands
+            .spawn(text(
+                format!("auto-usinage en réseau · v{} ({})", env!("CARGO_PKG_VERSION"), option_env!("NEON_BUILD").map(|b| format!("build {b}")).unwrap_or("dev".into())),
+                14.0,
+                palette::TEXT_DIM,
+            ))
+            .id(),
         commands
             .spawn((
                 text(format!("Pilote : {}", profile.name), 15.0, palette::pastel(hue)),
@@ -199,8 +215,8 @@ fn rebuild_menu(
         header.push(
             commands
                 .spawn((
-                    text(n.clone(), 15.0, palette::pastel(10.0)),
-                    Node { margin: UiRect::bottom(Val::Px(8.0)), max_width: Val::Px(420.0), ..default() },
+                    text(n.clone(), 12.0, palette::pastel(10.0)),
+                    Node { margin: UiRect::bottom(Val::Px(8.0)), max_width: Val::Px(520.0), ..default() },
                 ))
                 .id(),
         );
@@ -214,6 +230,7 @@ fn rebuild_menu(
                 commands.spawn(button("Solo", ACCENT2, w, UiAction::Solo)).id(),
                 commands.spawn(button("Héberger (réseau local)", 260.0, w, UiAction::Host)).id(),
                 commands.spawn(button("Rejoindre", ACCENT, w, UiAction::OpenJoin)).id(),
+                commands.spawn(button(graphics.label(), 220.0, w, UiAction::ToggleGraphics)).id(),
             ];
             commands.entity(root).add_children(&b);
         }

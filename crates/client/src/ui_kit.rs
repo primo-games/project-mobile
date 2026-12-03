@@ -19,6 +19,7 @@ pub enum UiAction {
     Connect,
     ConnectTo(String),
     LeaveGame,
+    ToggleGraphics,
 }
 
 #[derive(Message, Clone, Debug)]

@@ -22,6 +22,8 @@ pub fn vivid(hue: f32) -> Color {
 /// Émission lumineuse (HDR) : > 1 pour déclencher le bloom.
 pub fn glow(hue: f32, strength: f32) -> LinearRgba {
     let c: LinearRgba = Color::hsl(hue.rem_euclid(360.0), 0.95, 0.72).into();
+    // Sans HDR, les valeurs > 1 sont écrêtées : on garde la teinte.
+    let strength = if crate::settings::is_high() { strength } else { strength.min(1.0) };
     LinearRgba::rgb(c.red * strength, c.green * strength, c.blue * strength)
 }
 

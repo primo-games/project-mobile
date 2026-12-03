@@ -1,8 +1,6 @@
 //! Caméra 2.5D : perspective plongeante, bloom (néon) et brouillard.
 
-use bevy::core_pipeline::tonemapping::Tonemapping;
 use bevy::pbr::{DistanceFog, FogFalloff};
-use bevy::post_process::bloom::Bloom;
 use bevy::prelude::*;
 
 use super::player::LocalPlayer;
@@ -29,8 +27,6 @@ pub fn spawn_camera(mut commands: Commands) {
         Camera3d::default(),
         MainCamera,
         Projection::Perspective(PerspectiveProjection { fov: 34f32.to_radians(), ..default() }),
-        Tonemapping::TonyMcMapface,
-        Bloom { intensity: 0.22, ..Bloom::NATURAL },
         DistanceFog {
             color: palette::BACKGROUND,
             falloff: FogFalloff::Linear { start: 70.0, end: 170.0 },
