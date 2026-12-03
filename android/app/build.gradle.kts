@@ -45,7 +45,8 @@ android {
 
     packaging {
         jniLibs {
-            useLegacyPackaging = false
+            // Bibliothèque compressée dans l'APK : téléchargement ~3x plus léger.
+            useLegacyPackaging = true
         }
     }
 }

@@ -98,13 +98,23 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk neonforge.apk
           ls -la neonforge.apk
       - uses: actions/upload-artifact@v4
+        id: apk
         with:
           name: neonforge-apk
           path: neonforge.apk
+          compression-level: 0
+      - name: Summary
+        run: |
+          echo "### APK prêt" >> "$GITHUB_STEP_SUMMARY"
+          echo "Télécharger : ${{ steps.apk.outputs.artifact-url }}" >> "$GITHUB_STEP_SUMMARY"
 
   release:
     needs: [test, server, android]
     runs-on: ubuntu-latest
+    # Nécessite « Read and write permissions » pour GITHUB_TOKEN
+    # (Settings > Actions > General > Workflow permissions). Sinon l'APK reste
+    # disponible en artefact du run.
+    continue-on-error: true
     steps:
       - uses: actions/download-artifact@v4
         with:
