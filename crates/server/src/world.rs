@@ -165,7 +165,7 @@ impl World {
                 name: name.clone(),
                 spawn,
                 // On apparaît juste devant son monument.
-                last_pos: [spawn[0], spawn[1] + 9.0],
+                last_pos: [spawn[0], spawn[1] + 13.0],
                 monument_seed: hash_seed(&[id.0, self.info.seed]),
                 created_at: now_secs(),
             };

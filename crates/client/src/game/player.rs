@@ -116,8 +116,15 @@ fn spawn_local_player(
     ));
 }
 
-fn keyboard_input(keys: Res<ButtonInput<KeyCode>>, mut input: ResMut<MoveInput>, mut had: Local<bool>) {
+fn keyboard_input(keys: Res<ButtonInput<KeyCode>>, mut input: ResMut<MoveInput>, mut had: Local<bool>, time: Res<Time>) {
     let mut v = Vec2::ZERO;
+    // Outil de dev : `NEON_AUTOMOVE=x,y` déplace le joueur automatiquement après 3 s.
+    if let Ok(dir) = std::env::var("NEON_AUTOMOVE")
+        && let Some((x, y)) = dir.split_once(',')
+        && time.elapsed_secs() > 3.0
+    {
+        v = Vec2::new(x.parse().unwrap_or(0.0), y.parse().unwrap_or(0.0));
+    }
     if keys.any_pressed([KeyCode::KeyW, KeyCode::KeyZ, KeyCode::ArrowUp]) {
         v.y += 1.0;
     }

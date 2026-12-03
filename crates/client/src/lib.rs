@@ -31,8 +31,8 @@ pub fn run() {
     let profile = storage::Profile::load_or_create();
     info!("Profil : {} ({})", profile.name, profile.secret.public_id().short());
 
-    App::new()
-        .add_plugins(
+    let mut app = App::new();
+    app.add_plugins(
             DefaultPlugins
                 .set(WindowPlugin {
                     primary_window: Some(Window {
@@ -46,8 +46,13 @@ pub fn run() {
                     filter: "info,wgpu=error,naga=warn,neonforge=debug".into(),
                     ..default()
                 }),
-        )
-        .insert_resource(profile)
+        );
+    // Police embarquée (Inter, licence OFL) : accents français et « · ».
+    app.world_mut()
+        .resource_mut::<Assets<Font>>()
+        .insert(AssetId::default(), Font::from_bytes(include_bytes!("../assets/fonts/Inter-SemiBold.otf").to_vec()))
+        .expect("police");
+    app.insert_resource(profile)
         .insert_resource(ClearColor(palette::BACKGROUND))
         .insert_resource(bevy::light::GlobalAmbientLight {
             color: Color::srgb(0.75, 0.7, 1.0),

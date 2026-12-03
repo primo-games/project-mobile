@@ -13,7 +13,7 @@ use crate::AppState;
 pub struct MainCamera;
 
 /// Décalage de la caméra par rapport au point suivi.
-pub const CAMERA_OFFSET: Vec3 = Vec3::new(0.0, 34.0, 24.0);
+pub const CAMERA_OFFSET: Vec3 = Vec3::new(0.0, 44.0, 30.0);
 
 pub struct CameraPlugin;
 
@@ -33,7 +33,7 @@ pub fn spawn_camera(mut commands: Commands) {
         Bloom { intensity: 0.22, ..Bloom::NATURAL },
         DistanceFog {
             color: palette::BACKGROUND,
-            falloff: FogFalloff::Linear { start: 55.0, end: 150.0 },
+            falloff: FogFalloff::Linear { start: 70.0, end: 170.0 },
             ..default()
         },
         Transform::from_translation(CAMERA_OFFSET).looking_at(Vec3::ZERO, Vec3::Y),

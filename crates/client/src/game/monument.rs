@@ -120,7 +120,7 @@ pub fn spawn_monument(
                 .id(),
         );
         // Liseré néon sur l'arête supérieure.
-        let edge = meshes.add(Torus::new(radius - 0.08, radius + 0.08).mesh().minor_resolution(4).major_resolution(sides));
+        let edge = meshes.add(Torus::new(radius - 0.08, radius + 0.08).mesh().minor_resolution(4).major_resolution(sides as usize));
         children.push(
             commands
                 .spawn((

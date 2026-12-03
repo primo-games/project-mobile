@@ -147,7 +147,7 @@ fn spawn_hud(mut commands: Commands, world: Res<GameWorld>, mut joy: ResMut<Joys
             justify_content: JustifyContent::Center,
             ..default()
         },
-        children![(text(msg, 16.0, palette::pastel(ACCENT)), TextLayout::new_with_justify(Justify::Center))],
+        children![(text(msg, 16.0, palette::pastel(ACCENT)), TextLayout { justify: Justify::Center, ..default() })],
     ));
 }
 

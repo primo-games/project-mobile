@@ -44,7 +44,7 @@ impl Plugin for MenuPlugin {
             .add_systems(OnEnter(AppState::Connecting), spawn_connecting)
             .add_systems(
                 Update,
-                (handle_actions, rebuild_menu, refresh_address, refresh_lan_list)
+                (dev_autostart, handle_actions, rebuild_menu, refresh_address, refresh_lan_list)
                     .chain()
                     .run_if(in_state(AppState::Menu)),
             );
@@ -109,8 +109,9 @@ fn handle_actions(
     time: Res<Time>,
 ) {
     for UiActionFired(action) in actions.read() {
-        let mut go = |mode: NetMode, commands: &mut Commands, notice: &mut MenuNotice| {
-            match connect(commands, &profile, mode, time.elapsed_secs_f64()) {
+        let now = time.elapsed_secs_f64();
+        let go = |mode: NetMode, commands: &mut Commands, notice: &mut MenuNotice, profile: &Profile, next: &mut NextState<AppState>| {
+            match connect(commands, profile, mode, now) {
                 Ok(()) => {
                     notice.0 = None;
                     next.set(AppState::Connecting);
@@ -119,8 +120,8 @@ fn handle_actions(
             }
         };
         match action {
-            UiAction::Solo => go(NetMode::Solo, &mut commands, &mut notice),
-            UiAction::Host => go(NetMode::Host { lan_addr: None }, &mut commands, &mut notice),
+            UiAction::Solo => go(NetMode::Solo, &mut commands, &mut notice, &profile, &mut next),
+            UiAction::Host => go(NetMode::Host { lan_addr: None }, &mut commands, &mut notice, &profile, &mut next),
             UiAction::OpenJoin => {
                 *screen = MenuScreen::Join;
                 scan.start();
@@ -144,9 +145,9 @@ fn handle_actions(
                 }
                 profile.last_server = a.clone();
                 profile.save();
-                go(NetMode::Remote { url: a }, &mut commands, &mut notice);
+                go(NetMode::Remote { url: a }, &mut commands, &mut notice, &profile, &mut next);
             }
-            UiAction::ConnectTo(a) => go(NetMode::Remote { url: a.clone() }, &mut commands, &mut notice),
+            UiAction::ConnectTo(a) => go(NetMode::Remote { url: a.clone() }, &mut commands, &mut notice, &profile, &mut next),
             UiAction::LeaveGame => {}
         }
     }
@@ -326,5 +327,22 @@ fn refresh_lan_list(
             .spawn(button(label, ACCENT2, Val::Px(240.0), UiAction::ConnectTo(addr.to_string())))
             .id();
         commands.entity(list).add_child(b);
+    }
+}
+
+/// Outil de dev : `NEON_AUTOSTART=solo|host` lance directement une partie.
+fn dev_autostart(mut out: MessageWriter<UiActionFired>, mut done: Local<bool>) {
+    if *done {
+        return;
+    }
+    *done = true;
+    match std::env::var("NEON_AUTOSTART").as_deref() {
+        Ok("solo") => {
+            out.write(UiActionFired(UiAction::Solo));
+        }
+        Ok("host") => {
+            out.write(UiActionFired(UiAction::Host));
+        }
+        _ => {}
     }
 }

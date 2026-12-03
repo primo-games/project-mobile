@@ -44,9 +44,9 @@ pub fn region_hue(world_seed: u64, p: Pos) -> f32 {
 pub fn chunk_features(world_seed: u64, cx: i32, cy: i32) -> Vec<Feature> {
     let mut rng = Rng::new(hash_seed(&[world_seed, cx as u32 as u64, cy as u32 as u64]));
     let n = match rng.range_u32(0, 9) {
-        0..=2 => 0,
-        3..=6 => 1,
-        7..=8 => 2,
+        0..=1 => 0,
+        2..=5 => 1,
+        6..=8 => 2,
         _ => 4,
     };
     let mut out = Vec::with_capacity(n);

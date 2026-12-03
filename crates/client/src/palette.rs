@@ -27,9 +27,9 @@ pub fn glow(hue: f32, strength: f32) -> LinearRgba {
 
 /// Matériau néon lumineux (non éclairé, brille via le bloom).
 pub fn neon_material(hue: f32, strength: f32) -> StandardMaterial {
+    // En mode `unlit`, seule la couleur de base est rendue : on y met une couleur HDR (> 1).
     StandardMaterial {
-        base_color: Color::BLACK,
-        emissive: glow(hue, strength),
+        base_color: Color::LinearRgba(glow(hue, strength)),
         unlit: true,
         ..default()
     }
@@ -48,10 +48,11 @@ pub fn body_material(hue: f32) -> StandardMaterial {
 }
 
 pub fn transparent_neon(hue: f32, strength: f32, alpha: f32) -> StandardMaterial {
+    let g = glow(hue, strength * alpha);
     StandardMaterial {
-        base_color: Color::hsla(hue.rem_euclid(360.0), 0.9, 0.75, alpha),
-        emissive: glow(hue, strength),
+        base_color: Color::LinearRgba(LinearRgba::new(g.red, g.green, g.blue, alpha)),
         unlit: true,
+        fog_enabled: false,
         alpha_mode: AlphaMode::Add,
         ..default()
     }
