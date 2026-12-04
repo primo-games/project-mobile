@@ -4049,6 +4049,7 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "ewebsock",
+ "jni 0.21.1",
  "log",
  "neon_server",
  "neon_shared",

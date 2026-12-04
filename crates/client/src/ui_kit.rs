@@ -20,6 +20,7 @@ pub enum UiAction {
     ConnectTo(String),
     LeaveGame,
     ToggleBackend,
+    ShareReport,
 }
 
 #[derive(Message, Clone, Debug)]

@@ -12,6 +12,7 @@ pub mod logfile;
 pub mod menu;
 pub mod net;
 pub mod palette;
+pub mod report;
 pub mod settings;
 pub mod storage;
 pub mod ui_kit;
@@ -43,6 +44,15 @@ pub fn run() {
         }
         graphics.save();
     }
+    if crash.previous_crashed {
+        report::build(format!(
+            "NEON·FORGE v{} build {}\nMoteur au moment du plantage : {}\nErreur : {}\n",
+            env!("CARGO_PKG_VERSION"),
+            option_env!("NEON_BUILD").unwrap_or("dev"),
+            if graphics.gl { "Vulkan" } else { "OpenGL ES" }, // déjà basculé ci-dessus
+            crash.message.as_deref().unwrap_or("(aucune panique Rust : plantage natif ou arrêt par le système)").trim()
+        ));
+    }
     let crash_notice = crash.previous_crashed.then(|| {
         let mut s = match &crash.message {
             Some(m) => format!("L'app s'est fermée sur une erreur :\n{}", m.trim()),
@@ -51,12 +61,7 @@ pub fn run() {
         if let Some(f) = fallback {
             s.push_str(&format!("\n→ {f}."));
         }
-        if crash.message.is_none() {
-            for l in logfile::previous_tail(5) {
-                s.push('\n');
-                s.push_str(&l);
-            }
-        }
+        s.push_str("\nTouche « Envoyer le rapport » et colle-le dans la conversation.");
         s
     });
     let profile = storage::Profile::load_or_create();

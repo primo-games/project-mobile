@@ -155,6 +155,11 @@ fn handle_actions(
                 graphics.save();
                 notice.0 = Some(format!("{} : relance l'app pour l'appliquer.", graphics.backend_label()));
             }
+            UiAction::ShareReport => {
+                if let Err(e) = crate::report::share() {
+                    notice.0 = Some(e);
+                }
+            }
             UiAction::LeaveGame => {}
         }
     }
@@ -261,6 +266,10 @@ fn rebuild_menu(
                     ..default()
                 })
                 .id();
+            if crate::report::exists() {
+                let e = commands.spawn(small_button("Envoyer le rapport", 10.0, UiAction::ShareReport)).id();
+                commands.entity(settings).add_child(e);
+            }
             if cfg!(target_os = "android") {
                 let e = commands.spawn(small_button(graphics.backend_label(), 200.0, UiAction::ToggleBackend)).id();
                 commands.entity(settings).add_child(e);
