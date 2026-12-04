@@ -37,21 +37,32 @@ pub fn run() {
     let mut graphics = settings::Graphics::load();
     let mut fallback = None;
     if crash.previous_crashed {
-        // Plantage précédent : on alterne de moteur graphique (Vulkan <-> OpenGL ES).
-        if cfg!(target_os = "android") {
-            graphics.gl = !graphics.gl;
-            fallback = Some(if graphics.gl { "moteur OpenGL ES activé" } else { "moteur Vulkan réactivé" });
+        // OpenGL ES reste un choix manuel : s'il a planté, on revient à Vulkan.
+        if graphics.gl {
+            graphics.gl = false;
+            fallback = Some("moteur Vulkan réactivé");
         }
         graphics.save();
     }
     if crash.previous_crashed {
-        report::build(format!(
+        let crashed_backend = if fallback.is_some() { "OpenGL ES" } else { "Vulkan" };
+        let header = format!(
             "NEON·FORGE v{} build {}\nMoteur au moment du plantage : {}\nErreur : {}\n",
             env!("CARGO_PKG_VERSION"),
             option_env!("NEON_BUILD").unwrap_or("dev"),
-            if graphics.gl { "Vulkan" } else { "OpenGL ES" }, // déjà basculé ci-dessus
+            crashed_backend,
             crash.message.as_deref().unwrap_or("(aucune panique Rust : plantage natif ou arrêt par le système)").trim()
-        ));
+        );
+        if cfg!(target_os = "android") {
+            // Le jeu peut planter avant qu'on ait le temps de toucher un bouton :
+            // on rassemble le rapport et on ouvre le partage avant de démarrer.
+            report::build_sync(header);
+            if let Err(e) = report::share() {
+                warn!("Partage du rapport impossible : {e}");
+            }
+        } else {
+            report::build(header);
+        }
     }
     let crash_notice = crash.previous_crashed.then(|| {
         let mut s = match &crash.message {

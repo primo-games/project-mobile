@@ -22,7 +22,12 @@ const KEYWORDS: &[&str] = &[
 /// Le logcat est lu dans un thread pour ne pas retarder le démarrage.
 pub fn build(header: String) {
     let _ = std::fs::write(report_path(), &header);
-    std::thread::spawn(move || {
+    std::thread::spawn(move || build_sync(header));
+}
+
+/// Version bloquante (jusqu'à ~8 s pour logcat).
+pub fn build_sync(header: String) {
+    {
         let mut text = header;
         text.push_str("\n=== Journal de l'app (session précédente) ===\n");
         if let Ok(prev) = std::fs::read_to_string(data_dir().join("log-prev.txt")) {
@@ -35,7 +40,7 @@ pub fn build(header: String) {
         text.push_str("\n=== logcat ===\n");
         text.push_str(&read_logcat());
         let _ = std::fs::write(report_path(), text);
-    });
+    }
 }
 
 fn read_logcat() -> String {
