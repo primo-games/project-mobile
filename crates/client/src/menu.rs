@@ -75,7 +75,7 @@ fn spawn_backdrop(
         Mesh3d(meshes.add(Plane3d::default().mesh().size(400.0, 400.0))),
         MeshMaterial3d(materials.add(StandardMaterial {
             base_color: palette::GROUND,
-            perceptual_roughness: 0.9,
+            unlit: true,
             ..default()
         })),
         Transform::from_xyz(0.0, -0.01, 0.0),
@@ -150,13 +150,6 @@ fn handle_actions(
                 go(NetMode::Remote { url: a }, &mut commands, &mut notice, &profile, &mut next);
             }
             UiAction::ConnectTo(a) => go(NetMode::Remote { url: a.clone() }, &mut commands, &mut notice, &profile, &mut next),
-            UiAction::ToggleGraphics => {
-                graphics.high = !graphics.high;
-                graphics.save();
-                crate::settings::HIGH_QUALITY.store(graphics.high, std::sync::atomic::Ordering::Relaxed);
-                // Recharge le menu pour recréer les matériaux avec la bonne intensité.
-                next.set(AppState::Menu);
-            }
             UiAction::ToggleBackend => {
                 graphics.gl = !graphics.gl;
                 graphics.save();
@@ -192,9 +185,10 @@ fn rebuild_menu(
                 width: Val::Percent(100.0),
                 height: Val::Percent(100.0),
                 flex_direction: FlexDirection::Column,
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::FlexStart,
-                padding: UiRect::axes(Val::Px(32.0), Val::Px(16.0)),
+                // Portrait : menu dans la moitié basse, monument au-dessus.
+                justify_content: JustifyContent::FlexEnd,
+                align_items: AlignItems::Center,
+                padding: UiRect::new(Val::Px(16.0), Val::Px(16.0), Val::Px(16.0), Val::Px(56.0)),
                 ..default()
             },
         ))
@@ -224,7 +218,7 @@ fn rebuild_menu(
                     position_type: PositionType::Absolute,
                     top: Val::Px(10.0),
                     right: Val::Px(10.0),
-                    max_width: Val::Percent(48.0),
+                    left: Val::Px(10.0),
                     padding: UiRect::all(Val::Px(8.0)),
                     border: UiRect::all(Val::Px(1.0)),
                     border_radius: BorderRadius::all(Val::Px(8.0)),
@@ -267,8 +261,6 @@ fn rebuild_menu(
                     ..default()
                 })
                 .id();
-            let g = commands.spawn(small_button(graphics.label(), 220.0, UiAction::ToggleGraphics)).id();
-            commands.entity(settings).add_child(g);
             if cfg!(target_os = "android") {
                 let e = commands.spawn(small_button(graphics.backend_label(), 200.0, UiAction::ToggleBackend)).id();
                 commands.entity(settings).add_child(e);
@@ -277,7 +269,14 @@ fn rebuild_menu(
         }
         MenuScreen::Join => {
             let row = commands
-                .spawn(Node { flex_direction: FlexDirection::Row, column_gap: Val::Px(18.0), ..default() })
+                .spawn(Node {
+                    flex_direction: FlexDirection::Row,
+                    flex_wrap: FlexWrap::WrapReverse,
+                    justify_content: JustifyContent::Center,
+                    column_gap: Val::Px(18.0),
+                    row_gap: Val::Px(10.0),
+                    ..default()
+                })
                 .id();
 
             // Colonne gauche : parties trouvées sur le réseau local.

@@ -23,7 +23,7 @@ précédent sans perdre son profil ni ses mondes.
 - **Rejoindre** : parties trouvées sur le réseau local, ou adresse d'un serveur
   dédié (`192.168.1.20` ou `mon.serveur:7878`).
 
-Commandes : joystick tactile (pose le doigt n'importe où et glisse). Sur PC : ZQSD /
+Écran en portrait. Commandes : joystick tactile (pose le doigt n'importe où et glisse). Sur PC : ZQSD /
 WASD / flèches, ou clic-glisser.
 
 À ta première arrivée dans un monde, tu apparais à un point aléatoire, près des

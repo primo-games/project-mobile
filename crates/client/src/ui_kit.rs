@@ -19,7 +19,6 @@ pub enum UiAction {
     Connect,
     ConnectTo(String),
     LeaveGame,
-    ToggleGraphics,
     ToggleBackend,
 }
 

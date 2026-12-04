@@ -233,16 +233,6 @@ pub fn spawn_monument(
             .id(),
     );
 
-    // Lumière ponctuelle teintée.
-    children.push(
-        commands
-            .spawn((
-                PointLight { color: palette::pastel(hue), intensity: 250_000.0, range: 22.0, ..default() },
-                Transform::from_xyz(0.0, core_y, 0.0),
-            ))
-            .id(),
-    );
-
     commands.entity(root).add_children(&children);
     root
 }

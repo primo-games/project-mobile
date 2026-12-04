@@ -54,7 +54,7 @@ fn setup_ground(
         Mesh3d(meshes.add(Plane3d::default().mesh().size(600.0, 600.0))),
         MeshMaterial3d(materials.add(StandardMaterial {
             base_color: palette::GROUND,
-            perceptual_roughness: 0.85,
+            unlit: true,
             ..default()
         })),
         Transform::from_xyz(0.0, -0.02, 0.0),

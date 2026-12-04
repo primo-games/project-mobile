@@ -36,13 +36,10 @@ pub fn run() {
     let mut graphics = settings::Graphics::load();
     let mut fallback = None;
     if crash.previous_crashed {
-        // Plantage précédent : on retente avec un rendu plus simple, puis un autre moteur.
-        if graphics.high {
-            graphics.high = false;
-            fallback = Some("graphismes réduits activés");
-        } else if cfg!(target_os = "android") && !graphics.gl {
-            graphics.gl = true;
-            fallback = Some("moteur OpenGL ES activé");
+        // Plantage précédent : on alterne de moteur graphique (Vulkan <-> OpenGL ES).
+        if cfg!(target_os = "android") {
+            graphics.gl = !graphics.gl;
+            fallback = Some(if graphics.gl { "moteur OpenGL ES activé" } else { "moteur Vulkan réactivé" });
         }
         graphics.save();
     }
@@ -62,7 +59,6 @@ pub fn run() {
         }
         s
     });
-    settings::HIGH_QUALITY.store(graphics.high, std::sync::atomic::Ordering::Relaxed);
     let profile = storage::Profile::load_or_create();
     info!("Profil : {} ({})", profile.name, profile.secret.public_id().short());
 
@@ -94,11 +90,6 @@ pub fn run() {
         .insert_resource(graphics)
         .insert_resource(net::MenuNotice(crash_notice))
         .insert_resource(ClearColor(palette::BACKGROUND))
-        .insert_resource(bevy::light::GlobalAmbientLight {
-            color: Color::srgb(0.75, 0.7, 1.0),
-            brightness: 350.0,
-            ..default()
-        })
         .init_state::<AppState>()
         .add_plugins((crash::CrashPlugin, settings::SettingsPlugin, net::NetPlugin, menu::MenuPlugin, game::GamePlugin, ui_kit::UiKitPlugin))
         .add_systems(Startup, game::camera::spawn_camera)
@@ -111,7 +102,7 @@ fn window_size() -> (u32, u32) {
     std::env::var("NEON_WINDOW")
         .ok()
         .and_then(|s| s.split_once('x').and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?))))
-        .unwrap_or((1280, 720))
+        .unwrap_or((540, 960))
 }
 
 fn render_plugin(graphics: &settings::Graphics) -> bevy::render::RenderPlugin {
@@ -120,7 +111,7 @@ fn render_plugin(graphics: &settings::Graphics) -> bevy::render::RenderPlugin {
     if cfg!(target_os = "android") {
         wgpu.backends = Some(if graphics.gl { Backends::GL } else { Backends::VULKAN });
     }
-    info!("Rendu : {:?} (graphismes {})", wgpu.backends, if graphics.high { "élevés" } else { "réduits" });
+    info!("Rendu : {:?}", wgpu.backends);
     bevy::render::RenderPlugin { render_creation: RenderCreation::Automatic(Box::new(wgpu)), ..default() }
 }
 
