@@ -22,3 +22,7 @@ bevy = { version = "0.20.1", default-features = false, features = ["3d", "ui"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 bevy = { version = "0.20.1", default-features = false, features = ["3d", "ui", "android-native-activity"] }
+
+# Bevy ne compile que Vulkan en natif : on ajoute OpenGL ES comme moteur de secours
+# (pilotes Vulkan instables sur certains GPU Mali d'entrée de gamme).
+wgpu = { version = "30", default-features = false, features = ["gles"] }

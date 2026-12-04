@@ -20,6 +20,7 @@ pub enum UiAction {
     ConnectTo(String),
     LeaveGame,
     ToggleGraphics,
+    ToggleBackend,
 }
 
 #[derive(Message, Clone, Debug)]
@@ -75,6 +76,29 @@ pub fn button(label: impl Into<String>, hue: f32, width: Val, action: UiAction) 
         BorderColor::all(palette::vivid(hue)),
         BackgroundColor(Color::hsla(hue, 0.6, 0.2, 0.55)),
         children![text(label, 18.0, palette::TEXT)],
+    )
+}
+
+/// Petit bouton (réglages).
+pub fn small_button(label: impl Into<String>, hue: f32, action: UiAction) -> impl Bundle {
+    (
+        Button,
+        Hovered::default(),
+        action,
+        NeonButton { hue },
+        Node {
+            height: Val::Px(30.0),
+            padding: UiRect::horizontal(Val::Px(10.0)),
+            margin: UiRect::all(Val::Px(3.0)),
+            border: UiRect::all(Val::Px(1.5)),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(Val::Px(8.0)),
+            ..default()
+        },
+        BorderColor::all(palette::vivid(hue)),
+        BackgroundColor(Color::hsla(hue, 0.6, 0.2, 0.55)),
+        children![text(label, 13.0, palette::TEXT)],
     )
 }
 

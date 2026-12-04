@@ -8,7 +8,7 @@ use crate::net::{connect, LanScan, MenuNotice, NetMode};
 use crate::palette::{self, ACCENT, ACCENT2};
 use crate::settings::Graphics;
 use crate::storage::Profile;
-use crate::ui_kit::{button, key, text, UiAction, UiActionFired};
+use crate::ui_kit::{button, key, small_button, text, UiAction, UiActionFired};
 use crate::AppState;
 
 #[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
@@ -157,6 +157,11 @@ fn handle_actions(
                 // Recharge le menu pour recréer les matériaux avec la bonne intensité.
                 next.set(AppState::Menu);
             }
+            UiAction::ToggleBackend => {
+                graphics.gl = !graphics.gl;
+                graphics.save();
+                notice.0 = Some(format!("{} : relance l'app pour l'appliquer.", graphics.backend_label()));
+            }
             UiAction::LeaveGame => {}
         }
     }
@@ -195,8 +200,8 @@ fn rebuild_menu(
         ))
         .id();
 
-    let mut header = vec![
-        commands.spawn(text("NEON·FORGE", 40.0, palette::pastel(ACCENT))).id(),
+    let header = vec![
+        commands.spawn(text("NEON·FORGE", 34.0, palette::pastel(ACCENT))).id(),
         commands
             .spawn(text(
                 format!("auto-usinage en réseau · v{} ({})", env!("CARGO_PKG_VERSION"), option_env!("NEON_BUILD").map(|b| format!("build {b}")).unwrap_or("dev".into())),
@@ -212,16 +217,35 @@ fn rebuild_menu(
             .id(),
     ];
     if let Some(n) = &notice.0 {
-        header.push(
-            commands
-                .spawn((
-                    text(n.clone(), 12.0, palette::pastel(10.0)),
-                    Node { margin: UiRect::bottom(Val::Px(8.0)), max_width: Val::Px(520.0), ..default() },
-                ))
-                .id(),
-        );
+        // Panneau de message en haut à droite, hors du flux des boutons.
+        let panel = commands
+            .spawn((
+                Node {
+                    position_type: PositionType::Absolute,
+                    top: Val::Px(10.0),
+                    right: Val::Px(10.0),
+                    max_width: Val::Percent(48.0),
+                    padding: UiRect::all(Val::Px(8.0)),
+                    border: UiRect::all(Val::Px(1.0)),
+                    border_radius: BorderRadius::all(Val::Px(8.0)),
+                    ..default()
+                },
+                BorderColor::all(palette::vivid(10.0)),
+                BackgroundColor(Color::srgba(0.05, 0.02, 0.08, 0.85)),
+                children![text(n.clone(), 11.0, palette::pastel(10.0))],
+            ))
+            .id();
+        commands.entity(root).add_child(panel);
     }
-    commands.entity(root).add_children(&header);
+    if *screen == MenuScreen::Join {
+        // Écran du clavier : on garde la place pour les touches.
+        for e in &header[1..] {
+            commands.entity(*e).despawn();
+        }
+        commands.entity(root).add_child(header[0]);
+    } else {
+        commands.entity(root).add_children(&header);
+    }
 
     match *screen {
         MenuScreen::Main => {
@@ -230,9 +254,26 @@ fn rebuild_menu(
                 commands.spawn(button("Solo", ACCENT2, w, UiAction::Solo)).id(),
                 commands.spawn(button("Héberger (réseau local)", 260.0, w, UiAction::Host)).id(),
                 commands.spawn(button("Rejoindre", ACCENT, w, UiAction::OpenJoin)).id(),
-                commands.spawn(button(graphics.label(), 220.0, w, UiAction::ToggleGraphics)).id(),
             ];
             commands.entity(root).add_children(&b);
+            // Réglages : petits boutons en bas à droite.
+            let settings = commands
+                .spawn(Node {
+                    position_type: PositionType::Absolute,
+                    bottom: Val::Px(8.0),
+                    right: Val::Px(8.0),
+                    flex_direction: FlexDirection::Column,
+                    align_items: AlignItems::FlexEnd,
+                    ..default()
+                })
+                .id();
+            let g = commands.spawn(small_button(graphics.label(), 220.0, UiAction::ToggleGraphics)).id();
+            commands.entity(settings).add_child(g);
+            if cfg!(target_os = "android") {
+                let e = commands.spawn(small_button(graphics.backend_label(), 200.0, UiAction::ToggleBackend)).id();
+                commands.entity(settings).add_child(e);
+            }
+            commands.entity(root).add_child(settings);
         }
         MenuScreen::Join => {
             let row = commands

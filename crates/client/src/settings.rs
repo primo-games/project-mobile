@@ -19,6 +19,8 @@ pub static HIGH_QUALITY: AtomicBool = AtomicBool::new(true);
 pub struct Graphics {
     /// HDR + bloom + MSAA ×4. Sinon : rendu simple, plus léger et plus compatible.
     pub high: bool,
+    /// Moteur OpenGL ES au lieu de Vulkan (Android ; pris en compte au redémarrage).
+    pub gl: bool,
 }
 
 impl Graphics {
@@ -27,12 +29,19 @@ impl Graphics {
     }
 
     pub fn load() -> Self {
-        let high = std::fs::read_to_string(Self::path()).map(|s| s.trim() != "low").unwrap_or(true);
-        Graphics { high }
+        let text = std::fs::read_to_string(Self::path()).unwrap_or_default();
+        let high = !text.lines().any(|l| l.trim() == "low");
+        let gl = text.lines().any(|l| l.trim() == "gl");
+        Graphics { high, gl }
     }
 
     pub fn save(&self) {
-        let _ = std::fs::write(Self::path(), if self.high { "high" } else { "low" });
+        let text = format!("{}\n{}\n", if self.high { "high" } else { "low" }, if self.gl { "gl" } else { "vulkan" });
+        let _ = std::fs::write(Self::path(), text);
+    }
+
+    pub fn backend_label(&self) -> &'static str {
+        if self.gl { "Moteur : OpenGL ES" } else { "Moteur : Vulkan" }
     }
 
     pub fn label(&self) -> &'static str {
