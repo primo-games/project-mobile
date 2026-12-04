@@ -29,12 +29,39 @@ pub fn build(header: String) {
 pub fn build_sync(header: String) {
     {
         let mut text = header;
-        text.push_str("\n=== Journal de l'app (session précédente) ===\n");
-        if let Ok(prev) = std::fs::read_to_string(data_dir().join("log-prev.txt")) {
-            let lines: Vec<&str> = prev.lines().collect();
-            for l in &lines[lines.len().saturating_sub(40)..] {
+        text.push_str("\n=== stderr ===\n");
+        if let Ok(err) = std::fs::read_to_string(data_dir().join("stderr-prev.txt")) {
+            let lines: Vec<&str> = err.lines().collect();
+            for l in &lines[lines.len().saturating_sub(30)..] {
                 text.push_str(&l.chars().take(300).collect::<String>());
                 text.push('\n');
+            }
+        }
+        text.push_str("\n=== Journal de l'app (session précédente) ===\n");
+        if let Ok(prev) = std::fs::read_to_string(data_dir().join("log-prev.txt")) {
+            // Début (démarrage, GPU) + fin, en regroupant les lignes répétées.
+            let lines: Vec<&str> = prev.lines().collect();
+            let mut picked: Vec<&str> = lines.iter().take(25).copied().collect();
+            picked.push("[…]");
+            picked.extend(lines.iter().skip(25.max(lines.len().saturating_sub(60))).copied());
+            let mut last_msg = "";
+            let mut repeat = 0;
+            for l in picked {
+                let msg = l.get(9..).unwrap_or(l);
+                if msg == last_msg {
+                    repeat += 1;
+                    continue;
+                }
+                if repeat > 0 {
+                    text.push_str(&format!("   (×{} de plus)\n", repeat));
+                    repeat = 0;
+                }
+                last_msg = msg;
+                text.push_str(&l.chars().take(220).collect::<String>());
+                text.push('\n');
+            }
+            if repeat > 0 {
+                text.push_str(&format!("   (×{} de plus)\n", repeat));
             }
         }
         text.push_str("\n=== logcat ===\n");
@@ -59,9 +86,25 @@ fn read_logcat() -> String {
     });
     let Ok(Ok(out)) = rx.recv_timeout(Duration::from_secs(8)) else { return "(logcat : délai dépassé)\n".into() };
     let all = String::from_utf8_lossy(&out.stdout);
-    let kept: Vec<&str> = all.lines().filter(|l| KEYWORDS.iter().any(|k| l.contains(k))).collect();
+    // On garde les lignes utiles, mais pas plus de 12 cadres de pile par trace.
+    let mut kept: Vec<&str> = Vec::new();
+    let mut frames = 0;
+    for l in all.lines() {
+        if !KEYWORDS.iter().any(|k| l.contains(k)) {
+            continue;
+        }
+        if l.contains("backtrace:") {
+            frames = 0;
+        } else if l.contains(" pc ") {
+            frames += 1;
+            if frames > 12 {
+                continue;
+            }
+        }
+        kept.push(l);
+    }
     let mut s = String::new();
-    for l in &kept[kept.len().saturating_sub(150)..] {
+    for l in &kept[kept.len().saturating_sub(120)..] {
         s.push_str(&l.chars().take(300).collect::<String>());
         s.push('\n');
     }

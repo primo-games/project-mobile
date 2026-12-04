@@ -4050,6 +4050,7 @@ dependencies = [
  "bevy",
  "ewebsock",
  "jni 0.21.1",
+ "libc",
  "log",
  "neon_server",
  "neon_shared",

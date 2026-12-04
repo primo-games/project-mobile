@@ -14,6 +14,7 @@ use bevy::prelude::*;
 use crate::storage::data_dir;
 
 const MAX_LINES: usize = 4000;
+static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
 
 struct FileLayer {
     file: Mutex<(File, usize)>,
@@ -25,7 +26,7 @@ impl Visit for MsgVisitor {
     fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
         if field.name() == "message" {
             self.0 = format!("{value:?}");
-        } else {
+        } else if !field.name().starts_with("log.") {
             self.0.push_str(&format!(" {}={value:?}", field.name()));
         }
     }
@@ -44,7 +45,8 @@ impl<S: Subscriber> Layer<S> for FileLayer {
             return;
         }
         f.1 += 1;
-        let _ = writeln!(f.0, "{} {}: {}", meta.level(), meta.target(), v.0);
+        let t = START.get_or_init(std::time::Instant::now).elapsed().as_secs_f32();
+        let _ = writeln!(f.0, "{t:8.2} {} {}: {}", meta.level(), meta.target(), v.0);
         let _ = f.0.flush();
     }
 }
@@ -69,7 +71,7 @@ pub fn previous_tail(n: usize) -> Vec<String> {
     let lines: Vec<&str> = text.lines().collect();
     let mut out: Vec<String> = lines
         .iter()
-        .filter(|l| l.starts_with("WARN") || l.starts_with("ERROR"))
+        .filter(|l| l.contains(" WARN ") || l.contains(" ERROR "))
         .filter(|l| !l.contains("XSETTINGS") && !l.contains("software rendering"))
         .map(|l| l.to_string())
         .collect();

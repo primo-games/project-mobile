@@ -28,3 +28,5 @@ bevy = { version = "0.20.1", default-features = false, features = ["3d", "ui", "
 wgpu = { version = "30", default-features = false, features = ["gles"] }
 # Appels Java (menu de partage Android) pour envoyer le rapport de plantage.
 jni = "0.21"
+# Redirection de stderr vers un fichier (messages d'abort de Rust).
+libc = "0.2"

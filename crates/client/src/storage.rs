@@ -7,8 +7,13 @@ use std::path::PathBuf;
 use bevy::prelude::*;
 use neon_shared::ids::PlayerSecret;
 
-/// Dossier de données de l'application.
+/// Dossier de données de l'application (calculé une fois).
 pub fn data_dir() -> PathBuf {
+    static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    DIR.get_or_init(compute_data_dir).clone()
+}
+
+fn compute_data_dir() -> PathBuf {
     #[cfg(target_os = "android")]
     {
         if let Some(app) = bevy::android::ANDROID_APP.get()
